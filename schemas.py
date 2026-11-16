@@ -1,0 +1,47 @@
+
+from pydantic import BaseModel, EmailStr, ConfigDict
+from typing import Optional
+
+
+class EmployeeCreate(BaseModel):
+    name: str
+    email: EmailStr
+    department: Optional[str] = None
+    role: Optional[str] = None
+
+
+class EmployeeResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    department: Optional[str] = None
+    role: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationCreate(BaseModel):
+    title: str
+    employee_id: int
+
+
+class ConversationResponse(BaseModel):
+    id: int
+    title: str
+    employee_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class MessageCreate(BaseModel):
+    conversation_id: int
+    sender: str
+    content: str
+
+
+class MessageResponse(BaseModel):
+    id: int
+    conversation_id: int
+    sender: str
+    content: str
+
+    model_config = ConfigDict(from_attributes=True)

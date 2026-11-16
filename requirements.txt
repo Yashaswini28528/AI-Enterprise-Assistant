@@ -1,0 +1,12 @@
+
+fastapi
+uvicorn
+sqlalchemy
+psycopg[binary]
+requests
+sentence-transformers
+numpy
+pypdf
+python-docx
+python-multipart
+pydantic[email]
