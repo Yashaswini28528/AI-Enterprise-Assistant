@@ -1,0 +1,22 @@
+[
+  {
+    "message": "Hey, how are you?",
+    "expected_intent": "GENERAL"
+  },
+  {
+    "message": "Hello",
+    "expected_intent": "GENERAL"
+  },
+  {
+    "message": "Where does Lala Company have its offices?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "What type of company is Orbitex Global?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "What is Lala Company's annual revenue?",
+    "expected_intent": "ENTERPRISE"
+  }
+]

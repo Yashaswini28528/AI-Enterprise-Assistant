@@ -58,6 +58,7 @@ class Document(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     filename = Column(String(255), nullable=False)
+    company_name = Column(String(200), nullable=True)
     file_path = Column(String(500))
     uploaded_by = Column(Integer, ForeignKey("employees.id"))
 

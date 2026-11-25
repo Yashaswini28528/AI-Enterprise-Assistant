@@ -6,14 +6,15 @@ def hybrid_search(
     question: str,
     db,
     top_k: int = 3,
-    document_id: int = None
+    candidate_k: int = 10,
+    company_name: str = None
 ):
     # Get semantic search results
     semantic_results = retrieve_relevant_chunks(
         question=question,
         db=db,
         top_k=10,
-        document_id=document_id
+        company_name=company_name
     )
 
     # Get keyword search results
@@ -21,7 +22,7 @@ def hybrid_search(
         question=question,
         db=db,
         top_k=10,
-        document_id=document_id
+        company_name=company_name
     )
 
     # Debug semantic scores
@@ -80,4 +81,4 @@ def hybrid_search(
         reverse=True
     )
 
-    return results[:top_k]
+    return results[:candidate_k]

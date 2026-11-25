@@ -1,0 +1,61 @@
+
+[
+  {
+    "question": "Where does Lala Company have its offices?",
+    "ground_truth": "Lala Company has offices in Bengaluru, Mysuru, Hyderabad, and Pune.",
+    "document_id": 1,
+    "reference_contexts": [
+      "Lala Company is a mid-sized technology and consulting organization with offices in Bengaluru, Mysuru, Hyderabad and Pune."
+    ],
+    "expected_document": "Lala_Company_Employee_Handbook_RAG_Test.pdf",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "question": "What type of company is Orbitex Global?",
+    "ground_truth": "Orbitex Global is a logistics and supply chain company.",
+    "document_id": 6,
+    "reference_contexts": [
+      "Orbitex Global is a logistics and supply chain company operating across Asia, Europe, and North America."
+    ],
+    "expected_document": "Orbitex_Global_Corrected_Employee_Handbook.pdf",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "question": "What is Lala Company's annual revenue?",
+    "ground_truth": "The requested information is not available in the uploaded company documents.",
+    "document_id": 1,
+    "reference_contexts": [],
+    "expected_document": "Lala_Company_Employee_Handbook_RAG_Test.pdf",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "question": "What are the standard working hours, and can employees work flexible hours?",
+    "ground_truth": "Standard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager approval.",
+    "document_id": 1,
+    "reference_contexts": [
+      "Standard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager approval."
+    ],
+    "expected_document": "Lala_Company_Employee_Handbook_RAG_Test.pdf",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "question": "How many annual, sick, and casual leave days do employees receive?",
+    "ground_truth": "Employees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per calendar year.",
+    "document_id": 1,
+    "reference_contexts": [
+      "Employees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per calendar year."
+    ],
+    "expected_document": "Lala_Company_Employee_Handbook_RAG_Test.pdf",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "question": "Which regions does Orbitex Global operate across?",
+    "ground_truth": "Orbitex Global operates across Asia, Europe, and North America.",
+    "document_id": 6,
+    "reference_contexts": [
+      "Orbitex Global is a logistics and supply chain company operating across Asia, Europe, and North America."
+    ],
+    "expected_document": "Orbitex_Global_Corrected_Employee_Handbook.pdf",
+    "expected_intent": "ENTERPRISE"
+  }
+]

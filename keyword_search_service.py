@@ -1,13 +1,12 @@
-
 import re
 from sqlalchemy import func, desc
-from models import DocumentChunk
+from models import DocumentChunk, Document
 
 
 STOP_WORDS = {
     "what", "is", "the", "a", "an", "of",
     "in", "on", "our", "and", "or", "for",
-    "company","can", "you", "explain", "policy"
+    "company", "can", "you", "explain", "policy"
 }
 
 
@@ -15,7 +14,7 @@ def keyword_search(
     question: str,
     db,
     top_k: int = 3,
-    document_id: int = None
+    company_name: str = None
 ):
     words = re.findall(r"[a-zA-Z0-9]+", question.lower())
 
@@ -23,22 +22,23 @@ def keyword_search(
         word for word in words
         if word not in STOP_WORDS
     ]
+
     # Expand cybersecurity-related search terms
     if (
-    "cyber" in meaningful_words
-    or "security" in meaningful_words
-    or "cybersecurity" in meaningful_words
-):
-     meaningful_words.extend([
-        "mfa",
-        "endpoint",
-        "protection",
-        "quarterly",
-        "access",
-        "reviews"
-    ])
+        "cyber" in meaningful_words
+        or "security" in meaningful_words
+        or "cybersecurity" in meaningful_words
+    ):
+        meaningful_words.extend([
+            "mfa",
+            "endpoint",
+            "protection",
+            "quarterly",
+            "access",
+            "reviews"
+        ])
 
-# Remove duplicate keywords
+    # Remove duplicate keywords
     meaningful_words = list(dict.fromkeys(meaningful_words))
 
     if not meaningful_words:
@@ -66,9 +66,16 @@ def keyword_search(
         search_vector.op("@@")(search_query)
     )
 
-    if document_id is not None:
+    # Restrict search to documents belonging to the company
+    if company_name is not None:
+        company_document_ids = db.query(Document.id).filter(
+            Document.company_name == company_name
+        ).all()
+
+        document_ids = [row[0] for row in company_document_ids]
+
         query = query.filter(
-            DocumentChunk.document_id == document_id
+            DocumentChunk.document_id.in_(document_ids)
         )
 
     results = query.order_by(

@@ -1,7 +1,6 @@
-
 import numpy as np
 from embedding_service import generate_embedding
-from models import DocumentChunk
+from models import DocumentChunk, Document
 
 
 def calculate_similarity(vector1, vector2):
@@ -19,19 +18,24 @@ def retrieve_relevant_chunks(
     question: str,
     db,
     top_k: int = 3,
-    document_id: int = None,
+    company_name: str = None,
     min_similarity: float = 0.15
 ):
-
     question_embedding = generate_embedding(question)
 
     query = db.query(DocumentChunk).filter(
         DocumentChunk.embedding.isnot(None)
     )
 
-    if document_id is not None:
+    if company_name is not None:
+        company_document_ids = db.query(Document.id).filter(
+            Document.company_name == company_name
+        ).all()
+
+        document_ids = [row[0] for row in company_document_ids]
+
         query = query.filter(
-            DocumentChunk.document_id == document_id
+            DocumentChunk.document_id.in_(document_ids)
         )
 
     chunks = query.all()

@@ -33,6 +33,7 @@ from retrieval_service import retrieve_relevant_chunks
 from hybrid_retrieval_service import hybrid_search
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+import time
 
 
 app = FastAPI(
@@ -50,7 +51,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 @app.get("/")
 def home():
@@ -128,14 +128,46 @@ def create_conversation(
 
     return new_conversation
 
+@app.delete("/api/conversations/{conversation_id}")
+def delete_conversation(
+    conversation_id: int,
+    employee_id: int,
+    db: Session = Depends(get_db)
+):
+    conversation = db.query(Conversation).filter(
+        Conversation.id == conversation_id,
+        Conversation.employee_id == employee_id
+    ).first()
 
+    if not conversation:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found"
+        )
+
+    # Delete associated messages first
+    db.query(Message).filter(
+        Message.conversation_id == conversation_id
+    ).delete(synchronize_session=False)
+
+    # Delete the conversation
+    db.delete(conversation)
+
+    db.commit()
+
+    return {
+        "message": "Conversation deleted successfully"
+    }
 # Send message to AI Assistant
+
 
 @app.post("/api/messages")
 def create_message(
     message: MessageCreate,
     db: Session = Depends(get_db)
 ):
+    request_start = time.perf_counter()
+
     conversation = db.query(Conversation).filter(
         Conversation.id == message.conversation_id
     ).first()
@@ -154,15 +186,27 @@ def create_message(
             Message.created_at.desc()
         ).limit(6).all()
 
-        previous_messages.reverse()
-        # Automatically name the conversation using its first message
-        # Automatically name the conversation using its first message
-        if not previous_messages:
-         title = message.content.strip()
+        def measure_time(label, operation):
+            start = time.perf_counter()
+            result = operation()
 
-         conversation.title = (
-        title if len(title) <= 40 else title[:37] + "..."
-    )
+            print(
+                f"{label} TIME:",
+                round(time.perf_counter() - start, 2),
+                "seconds"
+            )
+
+            return result
+
+        previous_messages.reverse()
+
+        # Automatically name the conversation
+        if not previous_messages:
+            title = message.content.strip()
+
+            conversation.title = (
+                title if len(title) <= 40 else title[:37] + "..."
+            )
 
         conversation_history = "\n".join(
             f"{msg.sender}: {msg.content}"
@@ -180,11 +224,13 @@ def create_message(
         db.flush()
 
         # Detect message intent
-        intent = detect_message_intent(message.content)
+        intent = measure_time(
+            "INTENT DETECTION",
+            lambda: detect_message_intent(message.content)
+        )
 
         print("Detected intent:", intent)
 
-        # Initialize chunks
         chunks = []
 
         # Handle general conversation
@@ -199,19 +245,61 @@ def create_message(
         else:
 
             # Rewrite search query
-            search_query = rewrite_search_query(
-                user_question=message.content,
-                conversation_history=conversation_history
-            )
+            search_query = message.content
 
             print("Rewritten search query:", search_query)
             print("Original user question:", message.content)
 
-            # Retrieve relevant chunks
+            # Identify company mentioned in question
+            company_name = None
+
+            company_documents = db.query(Document).filter(
+                Document.company_name.isnot(None)
+            ).all()
+
+            for document in company_documents:
+                stored_name = document.company_name.lower()
+                question_lower = message.content.lower()
+
+                company_words = stored_name.split()
+
+                # Match meaningful company name words
+                meaningful_company_words = [
+                    word for word in company_words
+                    if word not in {
+                        "employee", "handbook", "corporate",
+                        "and", "the", "global", "corporation"
+                    }
+                ]
+
+                if (
+                    stored_name in question_lower
+                    or (
+                        meaningful_company_words
+                        and all(
+                            word in question_lower
+                            for word in meaningful_company_words
+                        )
+                    )
+                ):
+                    company_name = document.company_name
+
+                    print("Detected company:", company_name)
+                    break
+
+            retrieval_start = time.perf_counter()
+
             chunks = hybrid_search(
                 question=search_query,
                 db=db,
-                top_k=8
+                top_k=8,
+                company_name=company_name
+            )
+
+            print(
+                "HYBRID RETRIEVAL TIME:",
+                round(time.perf_counter() - retrieval_start, 2),
+                "seconds"
             )
 
             print("\n--- RETRIEVED CHUNKS ---")
@@ -220,19 +308,23 @@ def create_message(
                 print("Chunk ID:", chunk["chunk_id"])
                 print("Document ID:", chunk["document_id"])
                 print("Page Number:", chunk.get("page_number"))
+                print("Hybrid Score:", chunk.get("hybrid_score"))
                 print("Content:", chunk["content"])
                 print("------------------------")
 
-            # Generate AI response only once
+            # Generate AI response
             if chunks:
 
                 context = "\n\n".join(
                     chunk["content"] for chunk in chunks
                 )
 
-                ai_answer = generate_ai_response(
-                    user_message=message.content,
-                    context=context
+                ai_answer = measure_time(
+                    "AI RESPONSE GENERATION",
+                    lambda: generate_ai_response(
+                        user_message=message.content,
+                        context=context
+                    )
                 )
 
                 print("AI Generated Answer:", ai_answer)
@@ -294,6 +386,12 @@ def create_message(
         db.refresh(user_message)
         db.refresh(assistant_message)
 
+        print(
+            "TOTAL RESPONSE TIME:",
+            round(time.perf_counter() - request_start, 2),
+            "seconds"
+        )
+
         return {
             "user_message": user_message,
             "ai_response": assistant_message
@@ -311,8 +409,6 @@ def create_message(
             status_code=500,
             detail="Message processing failed"
         )
-
-
 
 
 # Get messages for a conversation
@@ -533,8 +629,27 @@ def extract_document_text(
 
         document.extracted_text = extracted_text
 
+        company_name = None
+
+        for line in extracted_text.splitlines():
+            line = line.strip()
+
+            if not line or line.startswith("[PAGE"):
+                continue
+            if line.lower().startswith("page ") and line[5:].strip().isdigit():
+                continue
+            company_name = line.split("|")[0].strip()
+            break
+
+        document.company_name = company_name
+
+        print("DEBUG extracted company:", company_name)
+        print("DEBUG before commit:", document.company_name)
+
         db.commit()
         db.refresh(document)
+
+        print("DEBUG after commit:", document.company_name)
 
         return {
             "message": "Text extracted successfully",

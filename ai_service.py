@@ -1,7 +1,7 @@
 
 import requests
 import re
-
+import json
 
 def fallback_search_query(user_question: str):
     """
@@ -89,11 +89,12 @@ SEARCH QUERY:
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={
-                "model": "llama3.2:1b",
+                "model": "qwen2.5:1.5b",
                 "prompt": prompt,
                 "stream": False,
                 "options": {
-                    "temperature": 0
+                    "temperature": 0,
+                     "num_predict": 200
                 }
             },
             timeout=120
@@ -139,10 +140,6 @@ SEARCH QUERY:
     except requests.RequestException:
         return fallback_search_query(user_question)
 
-
-
-
-
 def generate_ai_response(user_message: str, context: str = ""):
 
     fallback = (
@@ -155,6 +152,8 @@ def generate_ai_response(user_message: str, context: str = ""):
 
     print("\n--- CONTEXT SENT TO AI ---")
     print(context)
+
+    print("CONTEXT CHARACTER COUNT:", len(context))
 
     prompt = f"""
 You are an enterprise assistant.
@@ -206,7 +205,7 @@ ANSWER:
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={
-                "model": "llama3.2:1b",
+                "model": "qwen2.5:1.5b",
                 "prompt": prompt,
                 "stream": False,
                 "options": {
@@ -232,9 +231,6 @@ ANSWER:
         print("AI GENERATION ERROR:", str(e))
         return "I'm having trouble generating a response. Please try again."
 
-
-
-
 def detect_message_intent(user_message: str):
 
     # Normalize the message
@@ -248,43 +244,42 @@ def detect_message_intent(user_message: str):
     words = normalized_message.split()
 
     greeting_words = {
-    # Greetings
-    "hi", "hello", "hey", "howdy", "welcome",
-    "morning", "afternoon", "evening", "night",
+        # Greetings
+        "hi", "hello", "hey", "howdy", "welcome",
+        "morning", "afternoon", "evening", "night",
 
-    # Casual conversation
-    "there", "how", "are", "you", "what", "up",
-    "doing", "going", "today", "everything",
-    "fine", "good", "great", "nice", "awesome",
-    "cool", "wonderful",
+        # Casual conversation
+        "there", "how", "are", "you", "what", "up",
+        "doing", "going", "today", "everything",
+        "fine", "good", "great", "nice", "awesome",
+        "cool", "wonderful",
 
-    # Thanks and appreciation
-    "thanks", "thank", "thankyou", "appreciate",
-    "grateful",
+        # Thanks and appreciation
+        "thanks", "thank", "thankyou", "appreciate",
+        "grateful",
 
-    # Confirmations
-    "okay", "ok", "sure", "yes", "no",
-    "alright", "understood", "got", "it",
+        # Confirmations
+        "okay", "ok", "sure", "yes", "no",
+        "alright", "understood", "got", "it",
 
-    # Polite expressions
-    "please", "sorry", "pardon", "excuse",
-    "welcome",
+        # Polite expressions
+        "please", "sorry", "pardon", "excuse",
 
-    # Farewells
-    "bye", "goodbye", "farewell", "later",
-    "see", "ya",
+        # Farewells
+        "bye", "goodbye", "farewell", "later",
+        "see", "ya",
 
-    # Assistant-related conversation
-    "assistant", "ollama", "help", "testing",
-    "test"
-}
+        # Assistant-related conversation
+        "assistant", "ollama", "help", "testing",
+        "test"
+    }
 
     greeting_starters = {
-    "hi", "hello", "hey", "howdy",
-    "thanks", "thank", "bye", "goodbye",
-    "morning", "afternoon", "evening",
-    "okay", "ok", "sure", "welcome"
-     }
+        "hi", "hello", "hey", "howdy",
+        "thanks", "thank", "bye", "goodbye",
+        "morning", "afternoon", "evening",
+        "okay", "ok", "sure", "welcome"
+    }
 
     # Detect simple greetings and acknowledgements
     if (
@@ -296,26 +291,62 @@ def detect_message_intent(user_message: str):
 
     # Classify other messages using Ollama
     prompt = f"""
-Classify the following message.
+You are an intent classifier for an AI Enterprise Assistant.
+
+The assistant can answer general questions and questions about companies
+using uploaded company documents.
+
+Classify the user's message based on its meaning and purpose.
 
 GENERAL:
-Greetings, casual conversation, and general knowledge.
+- Greetings and casual conversations.
+- General knowledge and educational questions.
+- Questions asking for explanations of general concepts.
+- Questions unrelated to a specific company or its information.
 
 ENTERPRISE:
-Company policies, employee benefits, leave,
-working hours, and company procedures.
+- Questions about a company or organization.
+- Company details, history, locations, revenue, departments,
+  employees, and business information.
+- Employee policies, benefits, leave, working hours,
+  and company procedures.
+- Questions about information that may be available
+  in uploaded company documents.
+- Company-related questions even when the company name
+  is not explicitly mentioned.
+
+Examples:
+
+"What is annual revenue?" (asking for its meaning) -> GENERAL
+"What is Lala Company's annual revenue?" -> ENTERPRISE
+"How many offices does the company have?" -> ENTERPRISE
+"What is the meaning of employee benefits?" -> GENERAL
+"What are our employee benefits?" -> ENTERPRISE
+"Explain what a company policy is." -> GENERAL
+"What is our leave policy?" -> ENTERPRISE
+
+Important:
+- Understand the meaning, not just individual keywords.
+- Do not assume every question is company-related.
+- Do not classify a company-related question as GENERAL
+  just because the company name is missing.
 
 Message: {user_message}
 
-Return exactly one word:
-GENERAL or ENTERPRISE.
+Return only valid JSON:
+
+{{"intent": "GENERAL"}}
+
+or
+
+{{"intent": "ENTERPRISE"}}
 """
 
     try:
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={
-                "model": "llama3.2:1b",
+                "model": "qwen2.5:1.5b",
                 "prompt": prompt,
                 "stream": False,
                 "options": {
@@ -327,19 +358,29 @@ GENERAL or ENTERPRISE.
 
         response.raise_for_status()
 
-        result = response.json()["response"].strip().upper()
+        result = response.json()["response"].strip()
+    
         print("Raw intent response:", repr(result))
+        json_start = result.find("{")
+        json_end = result.rfind("}") + 1
 
-        if "GENERAL" in result:
-         return "GENERAL"
-        elif "ENTERPRISE" in result:
+        if json_start == -1 or json_end == 0:
          return "ENTERPRISE"
+        json_result = result[json_start:json_end]
+        print("Extracted JSON:", repr(json_result))
+
+        # Parse JSON response
+        intent_data = json.loads(json_result)
+
+        intent = intent_data.get("intent", "ENTERPRISE").upper()
+
+        if intent in ["GENERAL", "ENTERPRISE"]:
+            return intent
 
         return "ENTERPRISE"
 
-    except requests.RequestException:
+    except (requests.RequestException, json.JSONDecodeError, KeyError, AttributeError):
         return "ENTERPRISE"
-
 
 def test_intent_classification():
 
@@ -378,7 +419,7 @@ Return only GENERAL or ENTERPRISE.
     response = requests.post(
         "http://localhost:11434/api/generate",
         json={
-            "model": "llama3.2:1b",
+            "model": "qwen2.5:1.5b",
             "prompt": prompt,
             "stream": False,
             "options": {"temperature": 0}
@@ -420,7 +461,7 @@ RESPONSE:
         response = requests.post(
             "http://localhost:11434/api/generate",
             json={
-                "model": "llama3.2:1b",
+                "model": "qwen2.5:1.5b",
                 "prompt": prompt,
                 "stream": False,
                 "options": {
