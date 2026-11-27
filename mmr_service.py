@@ -6,7 +6,7 @@ def select_relevant_chunks(
     candidates,
     db,
     top_k: int = 3,
-    lambda_param: float = 0.7
+    lambda_param: float = 0.85
 ):
 
     if not candidates or top_k <= 0:
@@ -107,6 +107,7 @@ def select_relevant_chunks(
                 best_candidate = candidate
 
         selected.append(best_candidate)
+        print("MMR SELECTED CHUNK:", best_candidate["chunk_id"])
         remaining.remove(best_candidate)
 
     return selected

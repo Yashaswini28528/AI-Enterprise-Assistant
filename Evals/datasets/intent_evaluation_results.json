@@ -1,0 +1,98 @@
+{
+  "total_test_cases": 15,
+  "correct_predictions": 15,
+  "incorrect_predictions": 0,
+  "accuracy": 1.0,
+  "results": [
+    {
+      "message": "Hey, how are you?",
+      "expected_intent": "GENERAL",
+      "predicted_intent": "GENERAL",
+      "correct": true
+    },
+    {
+      "message": "Hello",
+      "expected_intent": "GENERAL",
+      "predicted_intent": "GENERAL",
+      "correct": true
+    },
+    {
+      "message": "Tell me a joke",
+      "expected_intent": "GENERAL",
+      "predicted_intent": "GENERAL",
+      "correct": true
+    },
+    {
+      "message": "What is the capital of France?",
+      "expected_intent": "GENERAL",
+      "predicted_intent": "GENERAL",
+      "correct": true
+    },
+    {
+      "message": "Thanks for your help",
+      "expected_intent": "GENERAL",
+      "predicted_intent": "GENERAL",
+      "correct": true
+    },
+    {
+      "message": "Where does Lala Company have its offices?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "What type of company is Orbitex Global?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "What is Lala Company's annual revenue?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "What are the standard working hours at Lala Company?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "Can employees work from home?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "How many sick leave days are available?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "Does the company provide health insurance?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "What is the company name mentioned in the Orbitex handbook?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "Where is Orbitex Global headquartered?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    },
+    {
+      "message": "Which regions does Orbitex Global operate across?",
+      "expected_intent": "ENTERPRISE",
+      "predicted_intent": "ENTERPRISE",
+      "correct": true
+    }
+  ]
+}

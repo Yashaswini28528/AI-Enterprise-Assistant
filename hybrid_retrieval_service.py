@@ -1,5 +1,6 @@
 from retrieval_service import retrieve_relevant_chunks
 from keyword_search_service import keyword_search
+from mmr_service import select_relevant_chunks
 
 
 def hybrid_search(
@@ -81,4 +82,20 @@ def hybrid_search(
         reverse=True
     )
 
-    return results[:candidate_k]
+        # Sort by combined ranking
+    results = sorted(
+        combined_results.values(),
+        key=lambda item: item["hybrid_score"],
+        reverse=True
+    )
+
+    # Select final chunks using MMR
+    candidates = results[:candidate_k]
+
+    final_results = select_relevant_chunks(
+        candidates=candidates,
+        db=db,
+        top_k=top_k
+    )
+
+    return final_results

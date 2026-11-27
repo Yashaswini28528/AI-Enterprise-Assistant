@@ -1,0 +1,62 @@
+[
+    {
+        "user_input": "Where does Lala Company have its offices?",
+        "scores": {
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.9721860040391098,
+            "context_precision": 0.9999999999666667,
+            "context_recall": 1.0,
+            "factual_correctness": 1.0
+        }
+    },
+    {
+        "user_input": "What type of company is Orbitex Global?",
+        "scores": {
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.8519643394956157,
+            "context_precision": 0.9999999999666667,
+            "context_recall": 1.0,
+            "factual_correctness": 1.0
+        }
+    },
+    {
+        "user_input": "What is Lala Company's annual revenue?",
+        "scores": {
+            "faithfulness": 0.0,
+            "answer_relevancy": 0.0,
+            "context_precision": 0.0,
+            "context_recall": 0.0,
+            "factual_correctness": 1.0
+        }
+    },
+    {
+        "user_input": "What are the standard working hours, and can employees work flexible hours?",
+        "scores": {
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.8660612409311944,
+            "context_precision": 0.9999999999666667,
+            "context_recall": 1.0,
+            "factual_correctness": 1.0
+        }
+    },
+    {
+        "user_input": "How many annual, sick, and casual leave days do employees receive?",
+        "scores": {
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.8278444238266616,
+            "context_precision": 0.9999999999666667,
+            "context_recall": 1.0,
+            "factual_correctness": 1.0
+        }
+    },
+    {
+        "user_input": "Which regions does Orbitex Global operate across?",
+        "scores": {
+            "faithfulness": 1.0,
+            "answer_relevancy": 0.8628188592236709,
+            "context_precision": 0.9999999999666667,
+            "context_recall": 1.0,
+            "factual_correctness": 1.0
+        }
+    }
+]

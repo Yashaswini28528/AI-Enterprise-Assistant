@@ -1,0 +1,51 @@
+
+[
+    {
+        "category": "standalone",
+        "question": "Is work from home available?",
+        "history": "",
+        "expected_query": "remote work work from home policy"
+    },
+    {
+        "category": "standalone",
+        "question": "What are the standard working hours, and can employees work flexible hours?",
+        "history": "",
+        "expected_query": "standard working hours flexible hours manager approval"
+    },
+    {
+        "category": "standalone",
+        "question": "How much medical insurance coverage do employees get?",
+        "history": "",
+        "expected_query": "employee medical insurance coverage"
+    },
+    {
+        "category": "follow_up",
+        "question": "Can I do that three days a week?",
+        "history": "User: What is the company remote work policy?\nAssistant: Employees can work remotely up to three days per week.",
+        "expected_query": "remote work policy three days per week"
+    },
+    {
+        "category": "follow_up",
+        "question": "Who needs to approve it?",
+        "history": "User: Can employees work flexible hours?\nAssistant: Flexible work arrangements require manager approval.",
+        "expected_query": "flexible work arrangements manager approval"
+    },
+    {
+        "category": "detail_preservation",
+        "question": "Does that apply to dependents too?",
+        "history": "User: Does the company provide medical insurance?\nAssistant: The company provides group medical insurance for employees and eligible dependents.",
+        "expected_query": "medical insurance coverage eligible dependents"
+    },
+    {
+        "category": "company_scope",
+        "question": "What is the head office location?",
+        "history": "User: Tell me about Orbitex Global Corporation.\nAssistant: Orbitex Global Corporation operates in logistics and supply-chain technology.",
+        "expected_query": "head office location"
+    },
+    {
+        "category": "company_scope",
+        "question": "What is the head office location of Orbitex?",
+        "history": "",
+        "expected_query": "Orbitex head office location"
+    }
+]

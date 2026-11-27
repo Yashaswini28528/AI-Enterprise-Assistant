@@ -13,10 +13,10 @@ from schemas import (
     MessageResponse
 )
 from ai_service import (
-    rewrite_search_query,
+    detect_message_intent,
     generate_ai_response,
     generate_general_response,
-    detect_message_intent
+    rewrite_search_query
 )
 import os
 import shutil
@@ -245,7 +245,13 @@ def create_message(
         else:
 
             # Rewrite search query
-            search_query = message.content
+            search_query = measure_time(
+    "QUERY REWRITING",
+    lambda: rewrite_search_query(
+        user_question=message.content,
+        conversation_history=conversation_history
+    )
+)
 
             print("Rewritten search query:", search_query)
             print("Original user question:", message.content)
@@ -292,7 +298,7 @@ def create_message(
             chunks = hybrid_search(
                 question=search_query,
                 db=db,
-                top_k=8,
+                top_k=3,
                 company_name=company_name
             )
 

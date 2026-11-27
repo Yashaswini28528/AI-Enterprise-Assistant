@@ -1,3 +1,4 @@
+
 [
   {
     "message": "Hey, how are you?",
@@ -5,6 +6,18 @@
   },
   {
     "message": "Hello",
+    "expected_intent": "GENERAL"
+  },
+  {
+    "message": "Tell me a joke",
+    "expected_intent": "GENERAL"
+  },
+  {
+    "message": "What is the capital of France?",
+    "expected_intent": "GENERAL"
+  },
+  {
+    "message": "Thanks for your help",
     "expected_intent": "GENERAL"
   },
   {
@@ -17,6 +30,34 @@
   },
   {
     "message": "What is Lala Company's annual revenue?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "What are the standard working hours at Lala Company?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "Can employees work from home?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "How many sick leave days are available?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "Does the company provide health insurance?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "What is the company name mentioned in the Orbitex handbook?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "Where is Orbitex Global headquartered?",
+    "expected_intent": "ENTERPRISE"
+  },
+  {
+    "message": "Which regions does Orbitex Global operate across?",
     "expected_intent": "ENTERPRISE"
   }
 ]
