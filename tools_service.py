@@ -61,11 +61,17 @@ def _evaluate_node(node):
 def calculate(expression: str):
 
     try:
+        if len(expression) > 200:
+            return "Expression too long."
+
         tree = ast.parse(expression, mode="eval")
 
-        result = _evaluate_node(tree.body)
+        nodes = list(ast.walk(tree))
 
-        return str(result)
+        if len(nodes) > 50:
+            return "Expression too complex."
+
+        return str(_evaluate_node(tree.body))
 
     except Exception:
         return "Unable to calculate the expression."
@@ -79,11 +85,21 @@ def get_available_tools():
             "parameters": {
                 "expression": "string"
             }
+        },
+        {
+            "name": "employee_count",
+            "description": "Get the total number of employees.",
+            "parameters": {}
+        },
+        {
+            "name": "department_summary",
+            "description": "Get the number of employees grouped by department.",
+            "parameters": {}
         }
     ]
 
 
-def execute_tool(tool_name: str, arguments: dict):
+def execute_tool(tool_name: str, arguments: dict, db=None):
 
     if tool_name == "calculate":
 
@@ -96,5 +112,21 @@ def execute_tool(tool_name: str, arguments: dict):
             return "Expression too long."
 
         return calculate(expression)
+
+    if tool_name in {"employee_count", "department_summary"}:
+
+        if db is None:
+            return "Database session unavailable."
+
+        from structured_data_service import (
+            get_employee_count,
+            get_employee_department_summary
+        )
+
+        if tool_name == "employee_count":
+            return str(get_employee_count(db))
+
+        if tool_name == "department_summary":
+            return str(get_employee_department_summary(db))
 
     return "Tool not found."

@@ -234,7 +234,7 @@ def create_message(
         print("Detected intent:", intent)
 
         chunks = []
-        tool_result = run_tool_for_question(message.content)
+        tool_result = run_tool_for_question(message.content, db=db)
 
         if tool_result is not None:
             ai_answer = f"The result is {tool_result}."

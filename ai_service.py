@@ -625,13 +625,14 @@ You are a tool-selection assistant.
 Available tools:
 {json.dumps(tools)}
 
-Determine whether the user's question requires the calculate tool.
+Choose a tool based on the user's question.
 
 Rules:
-- Use calculate only when a mathematical calculation is needed.
-- Do not calculate the answer yourself.
-- If a tool is needed, return JSON with the tool name and arguments.
-- If no tool is needed, return JSON with tool_name set to null.
+- Use calculate for mathematical calculations.
+- Use employee_count when the user asks about the total number of employees.
+- Use department_summary when the user asks about employee numbers by department or department distribution.
+- Do not answer the question yourself.
+- Do not select a tool for unrelated questions.
 - Return JSON only.
 
 Examples:
@@ -639,11 +640,14 @@ Examples:
 Question: What is 25 multiplied by 4?
 {{"tool_name": "calculate", "arguments": {{"expression": "25 * 4"}}}}
 
+Question: How many employees are there?
+{{"tool_name": "employee_count", "arguments": {{}}}}
+
+Question: How many employees work in each department?
+{{"tool_name": "department_summary", "arguments": {{}}}}
+
 Question: What is the capital of India?
 {{"tool_name": null, "arguments": {{}}}}
-
-Question: What is 100 divided by 5?
-{{"tool_name": "calculate", "arguments": {{"expression": "100 / 5"}}}}
 
 User question:
 {user_message}
@@ -696,7 +700,7 @@ JSON response:
 
         return None
     
-def run_tool_for_question(user_message: str):
+def run_tool_for_question(user_message: str, db=None):
 
     from tools_service import execute_tool
 
@@ -708,12 +712,13 @@ def run_tool_for_question(user_message: str):
     tool_name = tool_call.get("tool_name")
     arguments = tool_call.get("arguments", {})
 
-    if not isinstance(arguments, dict):
-        return None
+    result = execute_tool(
+        tool_name,
+        arguments,
+        db=db
+    )
 
-    result = execute_tool(tool_name, arguments)
-
-    print("SELECTED TOOL:", tool_name)
+    print("TOOL USED:", tool_name)
     print("TOOL ARGUMENTS:", arguments)
     print("TOOL RESULT:", result)
 
