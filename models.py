@@ -75,6 +75,13 @@ class Document(Base):
         server_default=func.now()
     )
 
+    status = Column(
+        String(20),
+        nullable=False,
+        default="active",
+        server_default="active"
+    )
+
 
 # Document Chunk table
 class DocumentChunk(Base):

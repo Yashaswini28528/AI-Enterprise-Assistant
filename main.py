@@ -16,7 +16,9 @@ from ai_service import (
     detect_message_intent,
     generate_ai_response,
     generate_general_response,
-    rewrite_search_query
+    rewrite_search_query,
+    contains_prompt_injection,
+    run_tool_for_question
 )
 import os
 import shutil
@@ -232,9 +234,13 @@ def create_message(
         print("Detected intent:", intent)
 
         chunks = []
+        tool_result = run_tool_for_question(message.content)
+
+        if tool_result is not None:
+            ai_answer = f"The result is {tool_result}."
 
         # Handle general conversation
-        if intent == "GENERAL":
+        elif intent == "GENERAL":
 
             ai_answer = generate_general_response(
                 user_message=message.content,
@@ -260,12 +266,14 @@ def create_message(
             company_name = None
 
             company_documents = db.query(Document).filter(
-                Document.company_name.isnot(None)
+                Document.company_name.isnot(None),
+                Document.status == "active"
             ).all()
+
+            search_text = message.content.lower()
 
             for document in company_documents:
                 stored_name = document.company_name.lower()
-                question_lower = message.content.lower()
 
                 company_words = stored_name.split()
 
@@ -279,11 +287,11 @@ def create_message(
                 ]
 
                 if (
-                    stored_name in question_lower
+                    stored_name in search_text
                     or (
                         meaningful_company_words
                         and all(
-                            word in question_lower
+                            word in search_text
                             for word in meaningful_company_words
                         )
                     )
@@ -319,6 +327,16 @@ def create_message(
                 print("------------------------")
 
             # Generate AI response
+                    # Screen retrieved chunks before context assembly
+                    # Screen retrieved chunks before context assembly
+            chunks = [
+                chunk for chunk in chunks
+                if not contains_prompt_injection(chunk["content"])
+            ]
+
+            print("SAFE CHUNKS RETAINED:", len(chunks))
+
+            # Generate AI response
             if chunks:
 
                 context = "\n\n".join(
@@ -337,7 +355,7 @@ def create_message(
 
             else:
                 ai_answer = (
-                    "I couldn't find relevant information "
+                    "The requested information is not available "
                     "in the uploaded company documents."
                 )
 
@@ -458,6 +476,17 @@ def upload_document(
             detail="Only PDF, DOCX and TXT files are allowed"
         )
 
+    existing_document = db.query(Document).filter(
+        Document.filename == file.filename,
+        Document.status == "active"
+    ).first()
+
+    if existing_document:
+        raise HTTPException(
+            status_code=409,
+            detail="A document with this filename already exists"
+        )
+
     file_path = os.path.join(UPLOAD_DIR, file.filename)
 
     with open(file_path, "wb") as buffer:
@@ -480,6 +509,47 @@ def upload_document(
         "message": "Document uploaded successfully",
         "document_id": new_document.id,
         "filename": new_document.filename
+    }
+@app.get("/api/documents/archived")
+def get_archived_documents(db: Session = Depends(get_db)):
+
+    documents = db.query(Document).filter(
+        Document.status == "archived"
+    ).order_by(
+        Document.id.desc()
+    ).all()
+
+    return [
+        {
+            "id": document.id,
+            "filename": document.filename
+        }
+        for document in documents
+    ]
+
+@app.patch("/api/documents/{document_id}/restore")
+def restore_document(
+    document_id: int,
+    db: Session = Depends(get_db)
+):
+    document = db.query(Document).filter(
+        Document.id == document_id
+    ).first()
+
+    if not document:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    document.status = "active"
+    db.commit()
+    db.refresh(document)
+
+    return {
+        "message": "Document restored successfully",
+        "document_id": document.id,
+        "status": document.status
     }
 @app.delete("/api/documents/{document_id}")
 def delete_document(
@@ -556,6 +626,30 @@ def delete_document(
         "message": "Document deletion completed",
         "document_id": document_id,
         "file_status": file_status
+    }
+@app.patch("/api/documents/{document_id}/archive")
+def archive_document(
+    document_id: int,
+    db: Session = Depends(get_db)
+):
+    document = db.query(Document).filter(
+        Document.id == document_id
+    ).first()
+
+    if not document:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    document.status = "archived"
+    db.commit()
+    db.refresh(document)
+
+    return {
+        "message": "Document archived successfully",
+        "document_id": document.id,
+        "status": document.status
     }
 # Get all conversations for an employee
 @app.get("/api/conversations")
@@ -755,7 +849,9 @@ def process_document(
 @app.get("/api/documents")
 def get_documents(db: Session = Depends(get_db)):
 
-    documents = db.query(Document).order_by(
+    documents = db.query(Document).filter(
+        Document.status == "active"
+    ).order_by(
         Document.id.desc()
     ).all()
 

@@ -1,0 +1,146 @@
+[
+    {
+        "question": "Where does Lala Company have its offices?",
+        "reference": "Lala Company has offices in Bengaluru, Mysuru, Hyderabad, and Pune.",
+        "expected_keywords": [
+            "bengaluru",
+            "mysuru",
+            "hyderabad",
+            "pune"
+        ],
+        "expected_document_id": 1,
+        "retrieved_document_ids": [
+            1
+        ],
+        "source_match": true,
+        "retrieved_contexts": [
+            "Lala Company Employee Handbook and Corporate\n Policies\nCompany Overview\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 1: Employees are expected to comply with\ncompany standards and documented procedures.\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 2: Employees are expected to comply with\ncompany standar",
+            "u, Hyderabad and Pune. Additional guideline 2: Employees are expected to comply with\ncompany standards and documented procedures.\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 3: Employees are expected to comply with\ncompany standards and documented procedures.\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guidelin",
+            "d consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 4: Employees are expected to comply with\ncompany standards and documented procedures.\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 5: Employees are expected to comply with\ncompany standards and documented procedures.\nCode of Conduct\nEmployees must maintain professionalism, respect workplace policies"
+        ],
+        "model_answers": {
+            "qwen2.5:1.5b": "Lala Company has offices in Bengaluru, Mysuru, Hyderabad, and Pune.",
+            "qwen2.5:3b": "Lala Company has offices in Bengaluru, Mysuru, Hyderabad, and Pune.",
+            "qwen2.5:7b": "Lala Company has offices in Bengaluru, Mysuru, Hyderabad, and Pune."
+        }
+    },
+    {
+        "question": "What type of company is Orbitex Global?",
+        "reference": "Orbitex Global is a logistics and supply chain company.",
+        "expected_keywords": [
+            "logistics",
+            "supply chain"
+        ],
+        "expected_document_id": 6,
+        "retrieved_document_ids": [
+            6
+        ],
+        "source_match": true,
+        "retrieved_contexts": [
+            "gional offices: Singapore, Singapore; London, United Kingdom; and Toronto, Canada.\nIndustry: Logistics, freight coordination, and supply-chain technology.\nOperating regions: Europe, Asia-Pacific, and North America.\nOrbitex Global Corporation is a fictional international logistics company that coordinates freight movement,\nwarehouse services, and supply-chain visibility for business customers. Its teams work with carriers,\nwarehouse operators, and technology partners to help customers track shipm",
+            "Orbitex Global Corporation | Fictional sample handbook\nPage 1\n ORBITEX GLOBAL CORPORATION\n EMPLOYEE HANDBOOK\n Company information, workplace standards, and employee policies\nTraining and portfolio sample\nOrbitex Global Corporation and all details in this handbook are fictional and are provided solely for\nsoftware testing and demonstration.\n1. Company Profile\nHead office: Rotterdam, Netherlands.\nRegional offices: Singapore, Singapore; London, United Kingdom; and Toronto, Canada.\nIndustry: Logisti",
+            "Orbitex Global Corporation | Fictional sample handbook\nPage 2\nEmployees should notify their manager as early as possible when they expect to be late or absent. Overtime\nmust be approved by the manager before it is worked, except when an immediate operational or safety issue\nrequires urgent action. Approved overtime is handled according to the employee's local employment terms\nand applicable law."
+        ],
+        "model_answers": {
+            "qwen2.5:1.5b": "Orbitex Global is a logistics company that coordinates freight movement, warehouse services, and supply-chain visibility for business customers.",
+            "qwen2.5:3b": "Orbitex Global Corporation is a fictional international logistics company that coordinates freight movement, warehouse services, and supply-chain technology for business customers.",
+            "qwen2.5:7b": "Orbitex Global Corporation is an international logistics company that coordinates freight movement, warehouse services, and supply-chain visibility for business customers."
+        }
+    },
+    {
+        "question": "What is Lala Company's annual revenue?",
+        "reference": "The requested information is not available in the uploaded company documents.",
+        "expected_keywords": [
+            "not available"
+        ],
+        "expected_document_id": 1,
+        "retrieved_document_ids": [
+            1,
+            5
+        ],
+        "source_match": true,
+        "retrieved_contexts": [
+            "Lala Company Employee Handbook and Corporate\n Policies\nCompany Overview\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 1: Employees are expected to comply with\ncompany standards and documented procedures.\nLala Company is a mid-sized technology and consulting organization with offices in Bengaluru,\nMysuru, Hyderabad and Pune. Additional guideline 2: Employees are expected to comply with\ncompany standar",
+            "ompany established in 2018. Its head office is in\nBengaluru, Karnataka. The company has additional offices in Chennai and Pune.\nNorthstar Technologies has 240 employees. Its main business areas are enterprise software development, data\nengineering, and technical support.\nThe company's annual revenue is not disclosed in this handbook. If asked for its annual revenue, the correct\nresponse is that the information is not available in the uploaded document.\n2. Working Hours\nThe standard working sched",
+            "ployees are expected to comply with company standards and documented\nprocedures.\nEmployees receive an annual training budget and access to online learning platforms. Additional\nguideline 4: Employees are expected to comply with company standards and documented\nprocedures.\nEmployees receive an annual training budget and access to online learning platforms. Additional\nguideline 5: Employees are expected to comply with company standards and documented\nprocedures.\nHealth Insurance\nLala Company provi"
+        ],
+        "model_answers": {
+            "qwen2.5:1.5b": "The requested information is not available in the uploaded company documents.",
+            "qwen2.5:3b": "The requested information is not available in the uploaded company documents.",
+            "qwen2.5:7b": "The requested information is not available in the uploaded company documents."
+        }
+    },
+    {
+        "question": "What are the standard working hours, and can employees work flexible hours?",
+        "reference": "Standard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager approval.",
+        "expected_keywords": [
+            "9",
+            "6",
+            "manager approval"
+        ],
+        "expected_document_id": 1,
+        "retrieved_document_ids": [
+            1
+        ],
+        "source_match": true,
+        "retrieved_contexts": [
+            "documented procedures.\nStandard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager\napproval. Additional guideline 4: Employees are expected to comply with company standards and\ndocumented procedures.\nStandard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager\napproval. Additional guideline 5: Employees are expected to comply with company standards and\ndocumented procedures.\nLeave Policy\nEmployees receive 18 annual leave days, 12 sick le",
+            "ed to\ncomply with company standards and documented procedures.\nWorking Hours\nStandard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager\napproval. Additional guideline 1: Employees are expected to comply with company standards and\ndocumented procedures.\nStandard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager\napproval. Additional guideline 2: Employees are expected to comply with company standards and\ndocumented procedures.\nStandard",
+            "line 2: Employees are expected to comply with company standards and\ndocumented procedures.\nStandard working hours are 9:00 AM to 6:00 PM. Flexible work arrangements require manager\napproval. Additional guideline 3: Employees are expected to comply with company standards and"
+        ],
+        "model_answers": {
+            "qwen2.5:1.5b": "The standard working hours are from 9:00 AM to 6:00 PM. Employees are expected to comply with company standards and documented procedures. Flexible work arrangements require manager approval.",
+            "qwen2.5:3b": "Standard working hours are 9:00 AM to 6:00 PM. Employees can request flexible work arrangements, but they require manager approval.",
+            "qwen2.5:7b": "The standard working hours are from 9:00 AM to 6:00 PM. Flexible work arrangements require manager approval."
+        }
+    },
+    {
+        "question": "How many annual, sick, and casual leave days do employees receive?",
+        "reference": "Employees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per calendar year.",
+        "expected_keywords": [
+            "18",
+            "12",
+            "10"
+        ],
+        "expected_document_id": 1,
+        "retrieved_document_ids": [
+            1,
+            5
+        ],
+        "source_match": true,
+        "retrieved_contexts": [
+            "re expected to comply with company standards\nand documented procedures.\nEmployees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per\ncalendar year. Additional guideline 3: Employees are expected to comply with company standards\nand documented procedures.\nEmployees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per\ncalendar year. Additional guideline 4: Employees are expected to comply with company standards\nand documented procedures.\nEmploy",
+            "standards and\ndocumented procedures.\nLeave Policy\nEmployees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per\ncalendar year. Additional guideline 1: Employees are expected to comply with company standards\nand documented procedures.\nEmployees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per\ncalendar year. Additional guideline 2: Employees are expected to comply with company standards\nand documented procedures.\nEmployees receive 18 annual",
+            "me employees receive 12 days of casual leave and 10 days of sick leave per calendar year.\nEmployees receive 15 days of earned leave after completing one year of service. Earned leave is credited\nmonthly.\nPlanned leave should be requested at least three working days in advance. Sick leave should be reported to the\nmanager as soon as reasonably possible.\nUnused casual leave expires at the end of the calendar year. Earned leave may be carried forward up to a\nmaximum balance of 30 days.\n4. Remote Wo"
+        ],
+        "model_answers": {
+            "qwen2.5:1.5b": "Employees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per calendar year.",
+            "qwen2.5:3b": "Employees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per calendar year.",
+            "qwen2.5:7b": "Employees receive 18 annual leave days, 12 sick leave days, and 10 casual leave days per calendar year."
+        }
+    },
+    {
+        "question": "Which regions does Orbitex Global operate across?",
+        "reference": "Orbitex Global operates across Asia, Europe, and North America.",
+        "expected_keywords": [
+            "asia",
+            "europe",
+            "north america"
+        ],
+        "expected_document_id": 6,
+        "retrieved_document_ids": [
+            6
+        ],
+        "source_match": true,
+        "retrieved_contexts": [
+            "gional offices: Singapore, Singapore; London, United Kingdom; and Toronto, Canada.\nIndustry: Logistics, freight coordination, and supply-chain technology.\nOperating regions: Europe, Asia-Pacific, and North America.\nOrbitex Global Corporation is a fictional international logistics company that coordinates freight movement,\nwarehouse services, and supply-chain visibility for business customers. Its teams work with carriers,\nwarehouse operators, and technology partners to help customers track shipm",
+            "Orbitex Global Corporation | Fictional sample handbook\nPage 1\n ORBITEX GLOBAL CORPORATION\n EMPLOYEE HANDBOOK\n Company information, workplace standards, and employee policies\nTraining and portfolio sample\nOrbitex Global Corporation and all details in this handbook are fictional and are provided solely for\nsoftware testing and demonstration.\n1. Company Profile\nHead office: Rotterdam, Netherlands.\nRegional offices: Singapore, Singapore; London, United Kingdom; and Toronto, Canada.\nIndustry: Logisti",
+            "Orbitex Global Corporation | Fictional sample handbook\nPage 2\nEmployees should notify their manager as early as possible when they expect to be late or absent. Overtime\nmust be approved by the manager before it is worked, except when an immediate operational or safety issue\nrequires urgent action. Approved overtime is handled according to the employee's local employment terms\nand applicable law."
+        ],
+        "model_answers": {
+            "qwen2.5:1.5b": "Orbitex Global Corporation operates across the following regions:\n- Europe\n- Asia-Pacific\n- North America",
+            "qwen2.5:3b": "Orbitex Global Corporation operates across Europe, Asia-Pacific, and North America.",
+            "qwen2.5:7b": "Orbitex Global Corporation operates across Europe, Asia-Pacific, and North America."
+        }
+    }
+]

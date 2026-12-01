@@ -23,19 +23,17 @@ def retrieve_relevant_chunks(
 ):
     question_embedding = generate_embedding(question)
 
-    query = db.query(DocumentChunk).filter(
-        DocumentChunk.embedding.isnot(None)
+    query = db.query(DocumentChunk).join(
+        Document,
+        DocumentChunk.document_id == Document.id
+    ).filter(
+        DocumentChunk.embedding.isnot(None),
+        Document.status == "active"
     )
 
     if company_name is not None:
-        company_document_ids = db.query(Document.id).filter(
-            Document.company_name == company_name
-        ).all()
-
-        document_ids = [row[0] for row in company_document_ids]
-
         query = query.filter(
-            DocumentChunk.document_id.in_(document_ids)
+            Document.company_name == company_name
         )
 
     chunks = query.all()

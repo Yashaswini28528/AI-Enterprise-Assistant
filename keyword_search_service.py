@@ -62,20 +62,18 @@ def keyword_search(
             search_vector,
             search_query
         ).label("keyword_score")
+    ).join(
+        Document,
+        DocumentChunk.document_id == Document.id
     ).filter(
-        search_vector.op("@@")(search_query)
+        search_vector.op("@@")(search_query),
+        Document.status == "active"
     )
 
     # Restrict search to documents belonging to the company
     if company_name is not None:
-        company_document_ids = db.query(Document.id).filter(
-            Document.company_name == company_name
-        ).all()
-
-        document_ids = [row[0] for row in company_document_ids]
-
         query = query.filter(
-            DocumentChunk.document_id.in_(document_ids)
+            Document.company_name == company_name
         )
 
     results = query.order_by(
