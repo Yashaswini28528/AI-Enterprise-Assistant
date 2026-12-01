@@ -3,14 +3,18 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Employee, Conversation, Message
+from models import Employee, Conversation, Message, User
 from schemas import (
     EmployeeCreate,
     EmployeeResponse,
     ConversationCreate,
     ConversationResponse,
     MessageCreate,
-    MessageResponse
+    MessageResponse,
+    UserRegister,
+    UserLogin,
+    UserResponse,
+    TokenResponse,
 )
 from ai_service import (
     detect_message_intent,
@@ -35,6 +39,8 @@ from retrieval_service import retrieve_relevant_chunks
 from hybrid_retrieval_service import hybrid_search
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from auth_service import hash_password, verify_password, create_access_token
+from dependencies import get_current_user, get_current_admin, get_optional_user
 import time
 
 
@@ -63,12 +69,85 @@ def home():
 def health_check():
     return {"status": "Application is running"}
 
+# User Registration API
+@app.post("/api/auth/register", response_model=UserResponse)
+def register_user(
+    user: UserRegister,
+    db: Session = Depends(get_db)
+):
+    email = user.email.lower().strip()
 
+    existing_user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=409,
+            detail="Email is already registered"
+        )
+
+    if len(user.password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be at least 8 characters long"
+        )
+
+    new_user = User(
+        name=user.name.strip(),
+        email=email,
+        password_hash=hash_password(user.password),
+        role="user"
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return new_user
+# User Login API
+@app.post("/api/auth/login", response_model=TokenResponse)
+def login_user(
+    user: UserLogin,
+    db: Session = Depends(get_db)
+):
+    email = user.email.lower().strip()
+
+    existing_user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    if not existing_user or not verify_password(
+        user.password,
+        existing_user.password_hash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    access_token = create_access_token(
+        user_id=existing_user.id,
+        role=existing_user.role
+    )
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
+
+# Verify logged-in user
+@app.get("/api/auth/me", response_model=UserResponse)
+def get_my_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user
 # Employee Registration API
 @app.post("/api/employees", response_model=EmployeeResponse)
 def create_employee(
     employee: EmployeeCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin)
 ):
     existing_employee = db.query(Employee).filter(
         Employee.email == employee.email
@@ -96,10 +175,11 @@ def create_employee(
 
 # Get all employees
 @app.get("/api/employees")
-def get_employees(db: Session = Depends(get_db)):
+def get_employees(
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin)
+):
     return db.query(Employee).all()
-
-
 # Create Conversation
 @app.post(
     "/api/conversations",
@@ -107,7 +187,8 @@ def get_employees(db: Session = Depends(get_db)):
 )
 def create_conversation(
     conversation: ConversationCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
     employee = db.query(Employee).filter(
         Employee.id == conversation.employee_id
@@ -121,7 +202,8 @@ def create_conversation(
 
     new_conversation = Conversation(
         title=conversation.title,
-        employee_id=conversation.employee_id
+        employee_id=conversation.employee_id,
+        user_id=current_user.id if current_user else None
     )
 
     db.add(new_conversation)
@@ -134,7 +216,8 @@ def create_conversation(
 def delete_conversation(
     conversation_id: int,
     employee_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
     conversation = db.query(Conversation).filter(
         Conversation.id == conversation_id,
@@ -147,26 +230,34 @@ def delete_conversation(
             detail="Conversation not found"
         )
 
+    # Protect user-owned conversations
+    if conversation.user_id is not None:
+        if not current_user or current_user.id != conversation.user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this conversation"
+            )
+
     # Delete associated messages first
     db.query(Message).filter(
         Message.conversation_id == conversation_id
     ).delete(synchronize_session=False)
 
-    # Delete the conversation
     db.delete(conversation)
-
     db.commit()
 
     return {
         "message": "Conversation deleted successfully"
     }
+    
 # Send message to AI Assistant
 
 
 @app.post("/api/messages")
 def create_message(
     message: MessageCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
     request_start = time.perf_counter()
 
@@ -179,6 +270,13 @@ def create_message(
             status_code=404,
             detail="Conversation not found"
         )
+        # Protect user-owned conversations
+    if conversation.user_id is not None:
+        if not current_user or current_user.id != conversation.user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this conversation"
+            )
 
     try:
         # Fetch previous conversation messages
@@ -237,7 +335,19 @@ def create_message(
         tool_result = run_tool_for_question(message.content, db=db)
 
         if tool_result is not None:
-            ai_answer = f"The result is {tool_result}."
+            if isinstance(tool_result, list):
+
+              ai_answer = "Here is the employee breakdown by department:\n"
+              for item in tool_result:
+               ai_answer += (
+                 f"- {item['department']}: "
+                 f"{item['employee_count']} employees\n"
+            )
+            elif "employee_count" in message.content.lower() or "employees" in message.content.lower():
+                ai_answer = f"There are {tool_result} employees in the company."
+            else:
+                ai_answer = f"The result is {tool_result}."
+                                
 
         # Handle general conversation
         elif intent == "GENERAL":
@@ -439,7 +549,8 @@ def create_message(
 @app.get("/api/conversations/{conversation_id}/messages")
 def get_messages(
     conversation_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
     conversation = db.query(Conversation).filter(
         Conversation.id == conversation_id
@@ -450,6 +561,14 @@ def get_messages(
             status_code=404,
             detail="Conversation not found"
         )
+
+    # Protect user-owned conversations
+    if conversation.user_id is not None:
+        if not current_user or current_user.id != conversation.user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this conversation"
+            )
 
     return db.query(Message).filter(
         Message.conversation_id == conversation_id
@@ -464,7 +583,8 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 @app.post("/api/documents/upload")
 def upload_document(
     file: UploadFile = File(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
     allowed_extensions = [".pdf", ".docx", ".txt"]
 
@@ -494,7 +614,8 @@ def upload_document(
 
     new_document = Document(
         filename=file.filename,
-        file_path=file_path
+        file_path=file_path,
+        user_id=current_user.id if current_user else None
     )
 
     db.add(new_document)
@@ -511,11 +632,25 @@ def upload_document(
         "filename": new_document.filename
     }
 @app.get("/api/documents/archived")
-def get_archived_documents(db: Session = Depends(get_db)):
-
-    documents = db.query(Document).filter(
+def get_archived_documents(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
+):
+    query = db.query(Document).filter(
         Document.status == "archived"
-    ).order_by(
+    )
+
+    if current_user:
+        query = query.filter(
+            (Document.user_id == None) |
+            (Document.user_id == current_user.id)
+        )
+    else:
+        query = query.filter(
+            Document.user_id == None
+        )
+
+    documents = query.order_by(
         Document.id.desc()
     ).all()
 
@@ -530,7 +665,8 @@ def get_archived_documents(db: Session = Depends(get_db)):
 @app.patch("/api/documents/{document_id}/restore")
 def restore_document(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
 ):
     document = db.query(Document).filter(
         Document.id == document_id
@@ -554,7 +690,8 @@ def restore_document(
 @app.delete("/api/documents/{document_id}")
 def delete_document(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
 ):
     document = db.query(Document).filter(
         Document.id == document_id
@@ -630,7 +767,8 @@ def delete_document(
 @app.patch("/api/documents/{document_id}/archive")
 def archive_document(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
 ):
     document = db.query(Document).filter(
         Document.id == document_id
@@ -655,11 +793,24 @@ def archive_document(
 @app.get("/api/conversations")
 def get_conversations(
     employee_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
-    conversations = db.query(Conversation).filter(
+    query = db.query(Conversation).filter(
         Conversation.employee_id == employee_id
-    ).order_by(
+    )
+
+    if current_user:
+        query = query.filter(
+            (Conversation.user_id == None) |
+            (Conversation.user_id == current_user.id)
+        )
+    else:
+        query = query.filter(
+            Conversation.user_id == None
+        )
+
+    conversations = query.order_by(
         Conversation.created_at.desc()
     ).all()
 
@@ -847,11 +998,25 @@ def process_document(
             detail="Document processing failed"
         )
 @app.get("/api/documents")
-def get_documents(db: Session = Depends(get_db)):
-
-    documents = db.query(Document).filter(
+def get_documents(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
+):
+    query = db.query(Document).filter(
         Document.status == "active"
-    ).order_by(
+    )
+
+    if current_user:
+        query = query.filter(
+            (Document.user_id == None) |
+            (Document.user_id == current_user.id)
+        )
+    else:
+        query = query.filter(
+            Document.user_id == None
+        )
+
+    documents = query.order_by(
         Document.id.desc()
     ).all()
 
@@ -865,7 +1030,8 @@ def get_documents(db: Session = Depends(get_db)):
 @app.get("/api/documents/{document_id}/view")
 def view_document(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
     document = db.query(Document).filter(
         Document.id == document_id
@@ -876,6 +1042,13 @@ def view_document(
             status_code=404,
             detail="Document not found"
         )
+
+    if document.user_id is not None:
+        if not current_user or document.user_id != current_user.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this document"
+            )
 
     if not os.path.isfile(document.file_path):
         raise HTTPException(

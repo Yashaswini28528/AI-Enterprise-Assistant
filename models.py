@@ -26,6 +26,8 @@ class Conversation(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(200))
     employee_id = Column(Integer, ForeignKey("employees.id"))
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    user = relationship("User", back_populates="conversations")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -61,6 +63,7 @@ class Document(Base):
     company_name = Column(String(200), nullable=True)
     file_path = Column(String(500))
     uploaded_by = Column(Integer, ForeignKey("employees.id"))
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
 
     extracted_text = Column(Text)
     page_count = Column(
@@ -98,3 +101,25 @@ class DocumentChunk(Base):
     chunk_text = Column(Text, nullable=False)
     page_number = Column(Integer, nullable=True)
     embedding = Column(JSON, nullable=True)
+# User Authentication table
+class User(Base):
+
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(150), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+
+    role = Column(
+        String(20),
+        nullable=False,
+        default="user",
+        server_default="user"
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+    conversations = relationship("Conversation", back_populates="user")

@@ -124,9 +124,9 @@ def execute_tool(tool_name: str, arguments: dict, db=None):
         )
 
         if tool_name == "employee_count":
-            return str(get_employee_count(db))
+         return get_employee_count(db)
 
         if tool_name == "department_summary":
-            return str(get_employee_department_summary(db))
+          return get_employee_department_summary(db)
 
     return "Tool not found."
