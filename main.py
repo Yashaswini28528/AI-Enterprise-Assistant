@@ -375,10 +375,20 @@ def create_message(
             # Identify company mentioned in question
             company_name = None
 
-            company_documents = db.query(Document).filter(
-                Document.company_name.isnot(None),
-                Document.status == "active"
-            ).all()
+            company_query = db.query(Document).filter(
+             Document.company_name.isnot(None),
+             Document.status == "active"
+            )
+            if current_user:
+                company_query = company_query.filter(
+                     (Document.user_id.is_(None)) |
+                     (Document.user_id == current_user.id)
+                     )
+            else:
+                company_query = company_query.filter(
+                     Document.user_id.is_(None)
+                     )
+            company_documents = company_query.all()
 
             search_text = message.content.lower()
 
@@ -414,11 +424,12 @@ def create_message(
             retrieval_start = time.perf_counter()
 
             chunks = hybrid_search(
-                question=search_query,
-                db=db,
-                top_k=3,
-                company_name=company_name
-            )
+    question=search_query,
+    db=db,
+    top_k=3,
+    company_name=company_name,
+    user_id=current_user.id if current_user else None
+)
 
             print(
                 "HYBRID RETRIEVAL TIME:",
@@ -825,11 +836,10 @@ def get_conversations(
     ]
 
 # Extract text from uploaded documents
-
-@app.post("/api/documents/{document_id}/extract")
 def extract_document_text(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
 ):
     document = db.query(Document).filter(
         Document.id == document_id
@@ -926,7 +936,8 @@ def extract_document_text(
 @app.post("/api/documents/{document_id}/process")
 def process_document(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
 ):
     document = db.query(Document).filter(
         Document.id == document_id
@@ -1066,7 +1077,8 @@ def view_document(
 @app.post("/api/documents/{document_id}/generate-embeddings")
 def generate_document_embeddings(
     document_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
 ):
     chunks = db.query(DocumentChunk).filter(
         DocumentChunk.document_id == document_id
@@ -1096,12 +1108,40 @@ def generate_document_embeddings(
             status_code=500,
             detail="Embedding generation failed"
         )
+
+def verify_document_access(
+    document_id: int,
+    db: Session,
+    current_user: User = None
+):
+    document = db.query(Document).filter(
+        Document.id == document_id
+    ).first()
+
+    if not document:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    if document.user_id is not None:
+        if not current_user or document.user_id != current_user.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this document"
+            )
+
+    return document
+
 @app.get("/api/documents/{document_id}/search")
 def search_document(
     document_id: int,
     question: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
+    verify_document_access(document_id, db, current_user)
+
     results = retrieve_relevant_chunks(
         question=question,
         db=db,
@@ -1118,17 +1158,10 @@ def search_document(
 def search_document_by_keyword(
     document_id: int,
     question: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
-    document = db.query(Document).filter(
-        Document.id == document_id
-    ).first()
-
-    if not document:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found"
-        )
+    verify_document_access(document_id, db, current_user)
 
     results = keyword_search(
         question=question,
@@ -1146,17 +1179,10 @@ def search_document_by_keyword(
 def search_document_hybrid(
     document_id: int,
     question: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_optional_user)
 ):
-    document = db.query(Document).filter(
-        Document.id == document_id
-    ).first()
-
-    if not document:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found"
-        )
+    verify_document_access(document_id, db, current_user)
 
     results = hybrid_search(
         question=question,

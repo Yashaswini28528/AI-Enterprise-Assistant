@@ -19,7 +19,8 @@ def retrieve_relevant_chunks(
     db,
     top_k: int = 3,
     company_name: str = None,
-    min_similarity: float = 0.15
+    min_similarity: float = 0.15,
+    user_id: int = None
 ):
     question_embedding = generate_embedding(question)
 
@@ -30,6 +31,15 @@ def retrieve_relevant_chunks(
         DocumentChunk.embedding.isnot(None),
         Document.status == "active"
     )
+
+    # Public documents + this user's private documents
+    if user_id is not None:
+        query = query.filter(
+            (Document.user_id.is_(None)) |
+            (Document.user_id == user_id)
+        )
+    else:
+        query = query.filter(Document.user_id.is_(None))
 
     if company_name is not None:
         query = query.filter(

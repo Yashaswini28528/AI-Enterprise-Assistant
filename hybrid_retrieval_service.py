@@ -8,39 +8,26 @@ def hybrid_search(
     db,
     top_k: int = 3,
     candidate_k: int = 10,
-    company_name: str = None
+    company_name: str = None,
+    user_id: int = None
 ):
-    # Get semantic search results
+    # Semantic search
     semantic_results = retrieve_relevant_chunks(
         question=question,
         db=db,
         top_k=10,
-        company_name=company_name
+        company_name=company_name,
+        user_id=user_id
     )
 
-    # Get keyword search results
+    # Keyword search
     keyword_results = keyword_search(
         question=question,
         db=db,
         top_k=10,
-        company_name=company_name
+        company_name=company_name,
+        user_id=user_id
     )
-
-    # Debug semantic scores
-    print("\n--- SEMANTIC SEARCH SCORES ---")
-    for result in semantic_results:
-        print(
-            "Chunk:", result["chunk_id"],
-            "Similarity:", result["similarity"]
-        )
-
-    # Debug keyword scores
-    print("\n--- KEYWORD SEARCH SCORES ---")
-    for result in keyword_results:
-        print(
-            "Chunk:", result["chunk_id"],
-            "Keyword Score:", result["keyword_score"]
-        )
 
     combined_results = {}
 
@@ -76,13 +63,6 @@ def hybrid_search(
         )
 
     # Sort by combined ranking
-    results = sorted(
-        combined_results.values(),
-        key=lambda item: item["hybrid_score"],
-        reverse=True
-    )
-
-        # Sort by combined ranking
     results = sorted(
         combined_results.values(),
         key=lambda item: item["hybrid_score"],

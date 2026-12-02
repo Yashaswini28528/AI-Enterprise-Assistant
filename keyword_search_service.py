@@ -14,7 +14,8 @@ def keyword_search(
     question: str,
     db,
     top_k: int = 3,
-    company_name: str = None
+    company_name: str = None,
+    user_id: int = None
 ):
     words = re.findall(r"[a-zA-Z0-9]+", question.lower())
 
@@ -23,7 +24,6 @@ def keyword_search(
         if word not in STOP_WORDS
     ]
 
-    # Expand cybersecurity-related search terms
     if (
         "cyber" in meaningful_words
         or "security" in meaningful_words
@@ -38,7 +38,6 @@ def keyword_search(
             "reviews"
         ])
 
-    # Remove duplicate keywords
     meaningful_words = list(dict.fromkeys(meaningful_words))
 
     if not meaningful_words:
@@ -70,7 +69,15 @@ def keyword_search(
         Document.status == "active"
     )
 
-    # Restrict search to documents belonging to the company
+    # Public documents + this user's private documents
+    if user_id is not None:
+        query = query.filter(
+            (Document.user_id.is_(None)) |
+            (Document.user_id == user_id)
+        )
+    else:
+        query = query.filter(Document.user_id.is_(None))
+
     if company_name is not None:
         query = query.filter(
             Document.company_name == company_name
