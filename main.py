@@ -1,5 +1,5 @@
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from database import get_db
@@ -37,11 +37,12 @@ from keyword_search_service import keyword_search
 
 from retrieval_service import retrieve_relevant_chunks
 from hybrid_retrieval_service import hybrid_search
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from auth_service import hash_password, verify_password, create_access_token
 from dependencies import get_current_user, get_current_admin, get_optional_user
 import time
+import logging
 
 
 app = FastAPI(
@@ -49,6 +50,26 @@ app = FastAPI(
     description="Intelligent AI-powered enterprise application",
     version="1.0.0"
 )
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+)
+
+logger = logging.getLogger(__name__)
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception(
+        "Unhandled error on %s %s",
+        request.method,
+        request.url.path
+    )
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "An unexpected server error occurred."
+        }
+    )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -64,9 +85,9 @@ app.add_middleware(
 def home():
     return {"message": "Welcome to AI Enterprise Assistant!"}
 
-
 @app.get("/health")
 def health_check():
+    logger.info("Health check requested")
     return {"status": "Application is running"}
 
 # User Registration API
@@ -201,10 +222,13 @@ def create_conversation(
         )
 
     new_conversation = Conversation(
-        title=conversation.title,
-        employee_id=conversation.employee_id,
-        user_id=current_user.id if current_user else None
+    title=conversation.title,
+    employee_id=conversation.employee_id,
+    user_id=current_user.id if current_user else None,
+    guest_session_id=(
+        None if current_user else conversation.guest_session_id
     )
+)
 
     db.add(new_conversation)
     db.commit()
@@ -216,6 +240,7 @@ def create_conversation(
 def delete_conversation(
     conversation_id: int,
     employee_id: int,
+    guest_session_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_optional_user)
 ):
@@ -230,7 +255,7 @@ def delete_conversation(
             detail="Conversation not found"
         )
 
-    # Protect user-owned conversations
+    # Protect registered-user conversations
     if conversation.user_id is not None:
         if not current_user or current_user.id != conversation.user_id:
             raise HTTPException(
@@ -238,7 +263,21 @@ def delete_conversation(
                 detail="Access denied to this conversation"
             )
 
-    # Delete associated messages first
+    # Protect guest-session conversations
+    elif conversation.guest_session_id is not None:
+        if current_user or guest_session_id != conversation.guest_session_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this conversation"
+            )
+
+    # Keep public/sample conversations read-only
+    else:
+        raise HTTPException(
+            status_code=403,
+            detail="Public conversations cannot be deleted"
+        )
+
     db.query(Message).filter(
         Message.conversation_id == conversation_id
     ).delete(synchronize_session=False)
@@ -256,6 +295,7 @@ def delete_conversation(
 @app.post("/api/messages")
 def create_message(
     message: MessageCreate,
+    guest_session_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_optional_user)
 ):
@@ -276,6 +316,13 @@ def create_message(
             raise HTTPException(
                 status_code=403,
                 detail="Access denied to this conversation"
+            )
+            # Protect guest-owned conversations
+    elif conversation.guest_session_id is not None:
+        if current_user or guest_session_id != conversation.guest_session_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this guest conversation"
             )
 
     try:
@@ -560,6 +607,7 @@ def create_message(
 @app.get("/api/conversations/{conversation_id}/messages")
 def get_messages(
     conversation_id: int,
+    guest_session_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_optional_user)
 ):
@@ -573,9 +621,17 @@ def get_messages(
             detail="Conversation not found"
         )
 
-    # Protect user-owned conversations
+    # Protect registered-user conversations
     if conversation.user_id is not None:
         if not current_user or current_user.id != conversation.user_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Access denied to this conversation"
+            )
+
+    # Protect guest-session conversations
+    elif conversation.guest_session_id is not None:
+        if current_user or guest_session_id != conversation.guest_session_id:
             raise HTTPException(
                 status_code=403,
                 detail="Access denied to this conversation"
@@ -804,6 +860,7 @@ def archive_document(
 @app.get("/api/conversations")
 def get_conversations(
     employee_id: int,
+    guest_session_id: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_optional_user)
 ):
@@ -813,13 +870,26 @@ def get_conversations(
 
     if current_user:
         query = query.filter(
-            (Conversation.user_id == None) |
-            (Conversation.user_id == current_user.id)
+            (Conversation.user_id == current_user.id) |
+            (
+                (Conversation.user_id == None) &
+                (Conversation.guest_session_id == None)
+            )
         )
     else:
         query = query.filter(
             Conversation.user_id == None
         )
+
+        if guest_session_id:
+            query = query.filter(
+                (Conversation.guest_session_id == guest_session_id) |
+                (Conversation.guest_session_id == None)
+            )
+        else:
+            query = query.filter(
+                Conversation.guest_session_id == None
+            )
 
     conversations = query.order_by(
         Conversation.created_at.desc()

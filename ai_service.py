@@ -45,7 +45,8 @@ def rewrite_search_query(
     user_question: str,
     conversation_history: str = ""
 ):
-
+    if not conversation_history.strip():
+        return fallback_search_query(user_question)
     history = conversation_history.strip() or "Not provided."
 
     

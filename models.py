@@ -27,6 +27,7 @@ class Conversation(Base):
     title = Column(String(200))
     employee_id = Column(Integer, ForeignKey("employees.id"))
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    guest_session_id = Column(String(100), nullable=True, index=True)
     user = relationship("User", back_populates="conversations")
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

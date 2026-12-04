@@ -23,6 +23,7 @@ class EmployeeResponse(BaseModel):
 class ConversationCreate(BaseModel):
     title: str
     employee_id: int
+    guest_session_id: str | None = None
 
 
 class ConversationResponse(BaseModel):
