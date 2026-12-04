@@ -1,14 +1,22 @@
-# Python virtual environments
-evals_env/
-venv/
-.venv/
+# Python
+**/__pycache__/
+**/*.py[cod]
+backend/evals_env/
+backend/venv/
+backend/.env
 
-# Python cache
-__pycache__/
-*.pyc
+# Uploaded documents
+backend/uploads/
 
-# Environment variables
-.env
+# Local backup files
+backend/ai_service.py.backup
+AI-Enterprise-Assistant-backup.bundle
 
-# IDE files
-.vscode/
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+!frontend/.env.example
+
+# Private test data
+backend/private_test_user2.txt

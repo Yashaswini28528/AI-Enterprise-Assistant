@@ -1,2 +1,0 @@
-Project Falcon is User Two's private project.
-Its project code is FALCON-7291.
