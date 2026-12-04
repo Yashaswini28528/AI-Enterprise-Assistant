@@ -1,11 +1,47 @@
-
+import os
 import requests
 import re
 import json
 
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+
+def call_llm(
+    prompt: str,
+    temperature: float = 0,
+    timeout: int = 120,
+    max_tokens: int = 2048
+) -> str:
+    if not GROQ_API_KEY:
+        raise RuntimeError("GROQ_API_KEY is not configured.")
+
+    response = requests.post(
+        GROQ_API_URL,
+        headers={
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "model": GROQ_MODEL,
+            "messages": [
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": temperature,
+            "max_tokens": max_tokens
+        },
+        timeout=timeout
+    )
+
+    response.raise_for_status()
+
+    return response.json()["choices"][0]["message"]["content"].strip()
+
 def fallback_search_query(user_question: str):
     """
-    Create a keyword-based search query when Ollama
+    Create a keyword-based search query when LLM rewriting
     fails or returns an irrelevant refusal.
     """
 
@@ -131,56 +167,18 @@ SEARCH QUERY:
 
 
     try:
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": "qwen2.5:7b",
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "temperature": 0,
-                    "num_predict": 200
-                }
-            },
-            timeout=120
+        rewritten_query = call_llm(
+            prompt=prompt,
+            temperature=0,
+            timeout=120,
+            max_tokens=200
         )
 
-        response.raise_for_status()
+        print("Rewritten search query:", rewritten_query)
 
-        rewritten_query = response.json().get(
-            "response", ""
-        ).strip()
+        return rewritten_query if rewritten_query else fallback_search_query(user_question)
 
-        if rewritten_query.startswith("SEARCH QUERY:"):
-            rewritten_query = rewritten_query.replace(
-                "SEARCH QUERY:", "", 1
-            ).strip()
-
-        refusal_phrases = [
-            "cannot provide",
-            "can't provide",
-            "sensitive or confidential",
-            "cannot help",
-            "can't help",
-            "unable to",
-            "not able to",
-            "can i help you"
-        ]
-
-        if (
-            not rewritten_query
-            or any(
-                phrase in rewritten_query.lower()
-                for phrase in refusal_phrases
-            )
-        ):
-            rewritten_query = fallback_search_query(
-                user_question
-            )
-
-        return rewritten_query
-
-    except requests.RequestException:
+    except (requests.RequestException, RuntimeError, KeyError, TypeError):
         return fallback_search_query(user_question)
 
 
@@ -301,24 +299,13 @@ EMPLOYEE QUESTION:
 
 ANSWER:
 """
-
     try:
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": model,
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "temperature": 0
-                }
-            },
-            timeout=120
+        answer = call_llm(
+            prompt=prompt,
+            temperature=0,
+            timeout=120,
+            max_tokens=2048
         )
-
-        response.raise_for_status()
-
-        answer = response.json()["response"].strip()
 
         if fallback.lower() in answer.lower():
             answer = fallback
@@ -328,7 +315,7 @@ ANSWER:
 
         return answer
 
-    except requests.RequestException as e:
+    except (requests.RequestException, RuntimeError, KeyError, TypeError) as e:
         print("AI GENERATION ERROR:", str(e))
         return "I'm having trouble generating a response. Please try again."
 
@@ -423,7 +410,7 @@ def detect_message_intent(user_message: str):
     ):
         return "ENTERPRISE"
 
-    # Classify other messages using Ollama
+    # Classify other messages using the configured Groq model
     prompt = f"""
 You are an intent classifier for an AI Enterprise Assistant.
 
@@ -479,44 +466,31 @@ or
 """
 
     try:
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": "qwen2.5:7b",
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "temperature": 0
-                }
-            },
-            timeout=60
+        response = call_llm(
+            prompt=prompt,
+            temperature=0,
+            timeout=120,
+            max_tokens=100
         )
 
-        response.raise_for_status()
-
-        result = response.json()["response"].strip()
-    
-        print("Raw intent response:", repr(result))
+        result = response.strip()
         json_start = result.find("{")
         json_end = result.rfind("}") + 1
 
         if json_start == -1 or json_end == 0:
-         return "ENTERPRISE"
-        json_result = result[json_start:json_end]
-        print("Extracted JSON:", repr(json_result))
+            return "GENERAL"
 
-        # Parse JSON response
-        intent_data = json.loads(json_result)
+        intent_data = json.loads(result[json_start:json_end])
+        intent = intent_data.get("intent", "GENERAL")
 
-        intent = intent_data.get("intent", "ENTERPRISE").upper()
+        if intent not in ["GENERAL", "ENTERPRISE"]:
+            return "GENERAL"
 
-        if intent in ["GENERAL", "ENTERPRISE"]:
-            return intent
+        return intent
 
-        return "ENTERPRISE"
-
-    except (requests.RequestException, json.JSONDecodeError, KeyError, AttributeError):
-        return "ENTERPRISE"
+    except (requests.RequestException, RuntimeError, KeyError, TypeError, ValueError):
+        print("INTENT CLASSIFICATION ERROR")
+        return "GENERAL"
 
 def test_intent_classification():
 
@@ -536,7 +510,7 @@ def test_intent_classification():
         print(
             f"Message: {message} | Intent: {intent}"
         )   
-def test_ollama_classifier():
+def test_groq_classifier():
 
     prompt = """
 Classify this message into exactly one category.
@@ -552,19 +526,18 @@ Message: hey hlo
 Return only GENERAL or ENTERPRISE.
 """
 
-    response = requests.post(
-        "http://localhost:11434/api/generate",
-        json={
-           "model": "qwen2.5:7b",
-            "prompt": prompt,
-            "stream": False,
-            "options": {"temperature": 0}
-        },
-        timeout=60
-    )
+    try:
+        response = call_llm(
+            prompt=prompt,
+            temperature=0,
+            timeout=120,
+            max_tokens=50
+        )
+        print("Raw Groq response:")
+        print(response)
 
-    print("Raw Ollama response:")
-    print(response.json()["response"])
+    except (requests.RequestException, RuntimeError, KeyError, TypeError) as e:
+        print("Groq test failed:", str(e))
 
 
 def generate_general_response(
@@ -585,7 +558,7 @@ RULES:
 5. Keep responses clear and concise.
 
 CONVERSATION HISTORY:
-Not provided. Use only the LATEST QUESTION.
+{conversation_history.strip() if conversation_history.strip() else "Not provided. Use only the LATEST QUESTION."}
 
 USER MESSAGE:
 {user_message}
@@ -594,24 +567,16 @@ RESPONSE:
 """
 
     try:
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": "qwen2.5:7b",
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "temperature": 0.7
-                }
-            },
-            timeout=120
+        response = call_llm(
+            prompt=prompt,
+            temperature=0.7,
+            timeout=120,
+            max_tokens=1024
         )
 
-        response.raise_for_status()
+        return response
 
-        return response.json()["response"].strip()
-
-    except requests.RequestException:
+    except (requests.RequestException, RuntimeError, KeyError, TypeError):
         return "I'm having trouble responding right now. Please try again."
 
 def decide_tool_call(user_message: str):
@@ -658,22 +623,12 @@ JSON response:
 
     try:
 
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": "qwen2.5:7b",
-                "prompt": prompt,
-                "stream": False,
-                "options": {
-                    "temperature": 0
-                }
-            },
-            timeout=120
+        result = call_llm(
+            prompt=prompt,
+            temperature=0,
+            timeout=120,
+            max_tokens=300
         )
-
-        response.raise_for_status()
-
-        result = response.json()["response"].strip()
 
         json_start = result.find("{")
         json_end = result.rfind("}") + 1

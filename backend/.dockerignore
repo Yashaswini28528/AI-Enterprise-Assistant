@@ -1,0 +1,7 @@
+.env
+venv/
+evals_env/
+__pycache__/
+*.pyc
+uploads/
+.git/

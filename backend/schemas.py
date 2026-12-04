@@ -29,7 +29,7 @@ class ConversationCreate(BaseModel):
 class ConversationResponse(BaseModel):
     id: int
     title: str
-    employee_id: int
+    employee_id: int | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -202,6 +202,8 @@ def get_employees(
 ):
     return db.query(Employee).all()
 # Create Conversation
+
+
 @app.post(
     "/api/conversations",
     response_model=ConversationResponse
@@ -211,30 +213,28 @@ def create_conversation(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_optional_user)
 ):
-    employee = db.query(Employee).filter(
-        Employee.id == conversation.employee_id
-    ).first()
+    employee = None
 
-    if not employee:
-        raise HTTPException(
-            status_code=404,
-            detail="Employee not found"
-        )
+    if current_user and conversation.employee_id is not None:
+        employee = db.query(Employee).filter(
+            Employee.id == conversation.employee_id
+        ).first()
 
     new_conversation = Conversation(
-    title=conversation.title,
-    employee_id=conversation.employee_id,
-    user_id=current_user.id if current_user else None,
-    guest_session_id=(
-        None if current_user else conversation.guest_session_id
+        title=conversation.title,
+        employee_id=employee.id if employee else None,
+        user_id=current_user.id if current_user else None,
+        guest_session_id=(
+            None if current_user else conversation.guest_session_id
+        )
     )
-)
 
     db.add(new_conversation)
     db.commit()
     db.refresh(new_conversation)
 
     return new_conversation
+
 
 @app.delete("/api/conversations/{conversation_id}")
 def delete_conversation(

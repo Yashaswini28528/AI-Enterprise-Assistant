@@ -20,3 +20,6 @@ frontend/.env*
 
 # Private test data
 backend/private_test_user2.txt
+
+# Old Groq migration backup
+backend/ai_service.py.before_groq
