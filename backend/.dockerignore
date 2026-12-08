@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 uploads/
 .git/
+onnx_test_env/
+compare_answers.py
+compare_retrieval.py
+*.npy
+embedding_answer_comparison.json
