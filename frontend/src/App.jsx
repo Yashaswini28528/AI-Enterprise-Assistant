@@ -525,7 +525,7 @@ function handleLogout() {
               display: 'block',
               textDecoration: 'none'
             }}
-            href={`http://127.0.0.1:8000/api/documents/${document.id}/view`}
+            href={`https://ai-enterprise-assistant-1.onrender.com/api/documents/${document.id}/view`}
             target="_blank"
             rel="noreferrer"
           >
@@ -788,7 +788,7 @@ function handleLogout() {
 
                           {source.view_url && (
                             <a
-                              href={`http://127.0.0.1:8000${source.view_url}`}
+                              href={`https://ai-enterprise-assistant-1.onrender.com${source.view_url}`}
                               target="_blank"
                               rel="noreferrer"
                             >

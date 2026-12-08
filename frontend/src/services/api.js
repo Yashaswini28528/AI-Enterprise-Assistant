@@ -1,5 +1,5 @@
 
-const API_BASE_URL = "";
+const API_BASE_URL = "https://ai-enterprise-assistant-1.onrender.com";
 
 function getAuthHeaders() {
   const token = localStorage.getItem("access_token");
