@@ -825,3 +825,193 @@
   background: transparent;
   color: #4f46e5;
 }
+
+/* =================================
+   AI RESPONSE MARKDOWN FORMATTING
+================================= */
+
+.message-bubble.assistant {
+  width: 100%;
+  max-width: 850px;
+  padding: 22px 26px;
+  border-radius: 14px;
+  line-height: 1.75;
+  font-size: 14px;
+  color: #30343b;
+}
+
+/* Response content */
+
+.ai-response-content {
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+/* Main headings */
+
+.ai-response-content h1,
+.ai-response-content h2 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #202123;
+  margin: 20px 0 12px;
+  line-height: 1.4;
+}
+
+/* Subheadings */
+
+.ai-response-content h3,
+.ai-response-content h4 {
+  font-size: 15px;
+  font-weight: 650;
+  color: #30343b;
+  margin: 18px 0 9px;
+  line-height: 1.5;
+}
+
+/* First heading should not have unnecessary top spacing */
+
+.ai-response-content > :first-child {
+  margin-top: 0;
+}
+
+/* Paragraphs */
+
+.ai-response-content p {
+  margin: 9px 0 13px;
+  line-height: 1.8;
+  white-space: normal;
+}
+
+/* Bold text */
+
+.ai-response-content strong {
+  display: inline;
+  font-weight: 650;
+  color: #202123;
+}
+
+/* Bullet and numbered lists */
+
+.ai-response-content ul,
+.ai-response-content ol {
+  margin: 10px 0 16px;
+  padding-left: 26px;
+}
+
+.ai-response-content li {
+  margin: 7px 0;
+  padding-left: 4px;
+  line-height: 1.75;
+}
+
+.ai-response-content li > p {
+  margin: 3px 0;
+}
+
+/* Nested lists */
+
+.ai-response-content li ul,
+.ai-response-content li ol {
+  margin: 5px 0 8px;
+}
+
+/* Tables */
+
+.ai-response-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 13px;
+  display: block;
+  overflow-x: auto;
+}
+
+.ai-response-content th,
+.ai-response-content td {
+  border: 1px solid #e2e5eb;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.ai-response-content th {
+  background: #f1f3f7;
+  font-weight: 650;
+}
+
+/* Horizontal separators */
+
+.ai-response-content hr {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 20px 0;
+}
+
+/* Links */
+
+.ai-response-content a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.ai-response-content a:hover {
+  text-decoration: underline;
+}
+
+/* Blockquotes */
+
+.ai-response-content blockquote {
+  border-left: 3px solid #6366f1;
+  padding: 8px 14px;
+  margin: 14px 0;
+  background: #f3f4f8;
+  color: #555;
+}
+
+/* Inline code */
+
+.ai-response-content code {
+  background: #eef0f4;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+/* Source section */
+
+.message-sources {
+  margin-top: 24px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid #e3e6ed;
+  border-radius: 10px;
+}
+
+.message-sources > strong {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.message-sources > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 12px 0;
+}
+
+.message-sources > div span:first-child {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.message-sources > div span:nth-child(2) {
+  font-size: 12px;
+}
+
+.message-sources a {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 3px;
+}

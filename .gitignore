@@ -23,3 +23,11 @@ backend/private_test_user2.txt
 
 # Old Groq migration backup
 backend/ai_service.py.before_groq
+
+backend/onnx_test_env/
+
+# Local embedding comparison experiments
+backend/compare_answers.py
+backend/compare_retrieval.py
+backend/embedding_answer_comparison.json
+backend/pytorch_embedding.npy

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   sendMessage,
   getConversations,
@@ -773,7 +775,15 @@ function handleLogout() {
                     {item.role === 'user' ? 'You' : 'AI Assistant'}
                   </strong>
 
-                  <p>{item.content}</p>
+                  <div className="ai-response-content">
+  {item.role === 'user' ? (
+    <p>{item.content}</p>
+  ) : (
+    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+      {item.content || ''}
+    </ReactMarkdown>
+  )}
+</div>
 
                   {item.sources?.length > 0 && (
                     <div className="message-sources">
